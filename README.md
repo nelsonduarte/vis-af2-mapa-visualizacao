@@ -1,49 +1,82 @@
-# Dos 966 trabalhos sobre a segurança da cadeia de abastecimento de software, 19 mencionam visualização e 4 propõem-na como contributo (OpenAlex, 2010-2026)
+# Dos 966 trabalhos sobre a segurança da cadeia de abastecimento de software, só 19 mencionam visualização e 4 propõem-na como contributo (OpenAlex, 2010 a 2026)
 
 Figura em D3 para a Atividade Formativa 2, "Mapear a literatura com o OpenAlex", do módulo de Visualização de Informação, da unidade curricular Formação Avançada em Dados e Visualização Web (Doutoramento em Ciência e Tecnologia Web, Universidade Aberta e UTAD, 2026/2027). Percurso A, a visualização na área do estudante.
 
-![Trabalhos por ano, com e sem termo de visualização, e parte dos trabalhos que mencionam visualização noutras literaturas](figura.png)
+![Parede de pontos com os 966 trabalhos por ano, de 2010 a 2026, com os 19 que mencionam visualização na base das colunas e os 4 contributos assinalados](figura.png)
 
+- Imagem estática, [figura.png](figura.png), com o passo 3 e tudo à vista.
 - Página com a figura interativa: https://nelsonduarte.github.io/vis-af2-mapa-visualizacao/
-- Imagem estática: [figura.png](figura.png)
-- Figura interativa: `index.html`, aberta num navegador com ligação à Internet (o D3 vem do jsDelivr).
+- Figura interativa, `index.html`, aberta num navegador com ligação à Internet (o D3 7.9.2 vem do jsDelivr).
 
 ## Pergunta
 
 Na literatura sobre a segurança da cadeia de abastecimento de software, quantos trabalhos fazem da visualização um contributo, e quantos só a usam ou a mencionam?
 
+## O que a figura mostra
+
+Cada ponto é um trabalho do corpus, na coluna do seu ano de publicação, com 7 pontos por linha. A escala é uma só (um ponto, um trabalho), e o total de cada ano está por cima da coluna. Os três números do topo são também os passos da figura.
+
+1. **966 trabalhos.** O corpus inteiro, em cinzento. Vê-se a literatura a crescer, com 25 trabalhos de 2010 a 2019 e 638 em 2025 e 2026, dois terços do corpus. O ano de 2026 está assinalado como incompleto.
+2. **19 mencionam visualização** (2,0 %). O corpus esbate-se e os 19 acendem-se na base da coluna do seu ano, todos de 2022 em diante (2, 3, 2, 2 e 10 por ano). A forma diz o papel da visualização, com um losango laranja para o contributo, um círculo azul cheio para o componente e um anel azul para a menção ou ruído.
+3. **4 propõem-na como contributo** (0,4 %). Os outros 15 esbatem-se, os 4 contributos ficam com o brilho laranja e aparecem os nomes, OGMA e Risk Explorer (2022), Unravel e "Software Supply Chain Vulnerability Analysis and Visualization" (2026).
+
+A imagem estática mostra o passo 3, com as anotações dos três passos.
+
+## Interação e acessibilidade
+
+- **Passos.** Clicar nos números, usar as teclas 1, 2 e 3 ou as setas sobre os botões. As transições mantêm cada ponto no seu lugar.
+- **Rato.** A dica mostra o título, o ano, o tipo e o identificador do OpenAlex do ponto mais próximo e, nos 19, o papel da visualização, a razão e a base da classificação. Um clique fixa a dica.
+- **Teclado.** A tecla Tab chega ao gráfico. As setas para a esquerda e para a direita percorrem os trabalhos (os 966 no passo 1 e os 19 nos passos 2 e 3), as setas para cima e para baixo mudam de ano, e as teclas Home e End vão ao primeiro e ao último. A tecla Esc fecha a dica. Cada trabalho é anunciado aos leitores de ecrã.
+- **Tabelas.** Duas tabelas, uma com os trabalhos por ano e outra com os 19 trabalhos, estão sempre disponíveis para os leitores de ecrã, e o botão "Mostrar os dados em tabela" mostra-as a todos.
+- **Cor e forma.** O papel não depende só da cor, porque cada um tem a sua forma (losango, círculo cheio e anel).
+- **Movimento.** Com `prefers-reduced-motion`, a figura muda de passo sem animações.
+- **Tema.** O tema claro é o de origem; o botão "Tema escuro" ou `?tema=escuro` mudam-no.
+- **Parâmetros.** `?estado=1`, `?estado=2` e `?estado=3` abrem a figura num passo; `?estado=final` abre o passo 3 sem animações nem instruções, para a imagem estática.
+- **Imagem estática.** Gerou-se com o Edge sem interface (`--headless=new`), numa janela de 1352 por 1466 píxeis e com escala 2 (`--force-device-scale-factor=2`), a partir de `index.html?estado=final`.
+
 ## Ficheiros
 
-- `index.html`: a página, com o título, as notas e a fonte.
-- `css/estilo.css`: as cores e os tipos de letra.
-- `js/obras.js`: os 966 trabalhos do corpus (identificador do OpenAlex, ano, tipo e título), gerado a partir da API.
-- `js/dados.js`: a classificação dos 19 trabalhos com termo de visualização, com a razão e a base de cada caso, e o painel de comparação.
-- `js/figura.js`: o código D3 (versão 7.9.2) que desenha o gráfico de pontos, o painel e as tabelas para leitores de ecrã.
+- `index.html`, a página, com o título, os números, as notas e a fonte.
+- `css/estilo.css`, as cores dos dois temas e os tipos de letra.
+- `js/dados.js`, ficheiro gerado a partir de `corpus_966_obras_2026-12-18.js` (os 966 trabalhos, com o identificador do OpenAlex, o ano, o tipo e o título) e de `classificacao_e_comparacao_2026-12-18.js` (o pedido e a classificação dos 19 trabalhos, com a razão e a base de cada caso), da pasta de dados da AF2. O painel de comparação com outras literaturas não entra nesta figura.
+- `js/figura.js`, o código D3 (versão 7.9.2).
+- `figura.png`, a imagem estática.
+
+A figura não faz pedidos à API do OpenAlex; os dados estão todos em `js/dados.js`.
 
 ## Pedidos à API do OpenAlex
 
-Os pedidos fizeram-se a 17 dez 2026, e a lista dos títulos a 18 dez 2026. Para os repetir, basta acrescentar `&api_key=<a sua chave>` a cada URL. A contagem está em `meta.count` (ou em `group_by`, no primeiro pedido).
+Os pedidos fizeram-se a 17 dez 2026, e a lista dos títulos a 18 dez 2026. Para os repetir, basta acrescentar `&api_key=<a sua chave>` a cada URL. A contagem está em `meta.count`, ou em `group_by` no primeiro pedido.
 
-Corpus por ano (966 trabalhos):
+### Corpus por ano (966 trabalhos)
 
 ```
 https://api.openalex.org/works?filter=title_and_abstract.search%3A%22software+supply+chain%22+AND+%28security+OR+secure+OR+attack+OR+vulnerability+OR+malicious+OR+compromise+OR+threat%29%2Cpublication_year%3A2010-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook&group_by=publication_year&per_page=200
 ```
 
-Lista dos trabalhos, 200 por página. Repete-se com `cursor=` igual ao `meta.next_cursor` da resposta anterior, até a lista vir vazia:
+### Lista dos trabalhos, 200 por página
+
+Repete-se com `cursor=` igual ao `meta.next_cursor` da resposta anterior, até a lista vir vazia.
 
 ```
 https://api.openalex.org/works?filter=title_and_abstract.search%3A%22software+supply+chain%22+AND+%28security+OR+secure+OR+attack+OR+vulnerability+OR+malicious+OR+compromise+OR+threat%29%2Cpublication_year%3A2010-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook&per_page=200&cursor=*&select=id%2Ctitle%2Cpublication_year%2Ctype
 ```
 
-Trabalhos do corpus com termo de visualização no título ou no resumo (19) e trabalhos do corpus com resumo (863):
+### Trabalhos do corpus com termo de visualização no título ou no resumo (19)
 
 ```
 https://api.openalex.org/works?filter=title_and_abstract.search%3A%22software+supply+chain%22+AND+%28security+OR+secure+OR+attack+OR+vulnerability+OR+malicious+OR+compromise+OR+threat%29+AND+%28visualization+OR+visualisation+OR+visualize+OR+visualise+OR+dashboard+OR+dashboards+OR+%22visual+analytics%22%29%2Cpublication_year%3A2010-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook&per_page=1&select=id
+```
+
+### Trabalhos do corpus com resumo (863)
+
+```
 https://api.openalex.org/works?filter=title_and_abstract.search%3A%22software+supply+chain%22+AND+%28security+OR+secure+OR+attack+OR+vulnerability+OR+malicious+OR+compromise+OR+threat%29%2Cpublication_year%3A2010-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook%2Chas_abstract%3Atrue&per_page=1&select=id
 ```
 
-Painel de comparação, 2020-2026, os mesmos tipos de trabalho e os mesmos termos de visualização (com termo de visualização, de um total):
+### Termos de comparação citados no texto do fórum (não entram na figura)
+
+No texto que acompanha a figura, a parte do corpus com termo de visualização compara-se com a da cibersegurança e a da informática, de 2020 a 2026, com os mesmos tipos de trabalho e os mesmos termos de visualização (com termo de visualização, de um total). A informática é o campo do tópico principal, que o OpenAlex atribui por classificação automática.
 
 - Este corpus, 19 de 941
   - total: `https://api.openalex.org/works?filter=title_and_abstract.search%3A%22software+supply+chain%22+AND+%28security+OR+secure+OR+attack+OR+vulnerability+OR+malicious+OR+compromise+OR+threat%29%2Cpublication_year%3A2020-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook&per_page=1&select=id`
@@ -54,43 +87,22 @@ Painel de comparação, 2020-2026, os mesmos tipos de trabalho e os mesmos termo
 - Cibersegurança, 2695 de 120153
   - total: `https://api.openalex.org/works?filter=title_and_abstract.search%3A%28%22cybersecurity%22+OR+%22cyber+security%22%29%2Cpublication_year%3A2020-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook&per_page=1&select=id`
   - com termo de visualização: `https://api.openalex.org/works?filter=title_and_abstract.search%3A%28%22cybersecurity%22+OR+%22cyber+security%22%29+AND+%28visualization+OR+visualisation+OR+visualize+OR+visualise+OR+dashboard+OR+dashboards+OR+%22visual+analytics%22%29%2Cpublication_year%3A2020-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook&per_page=1&select=id`
-- Deteção de intrusões, 888 de 42617
-  - total: `https://api.openalex.org/works?filter=title_and_abstract.search%3A%22intrusion+detection%22%2Cpublication_year%3A2020-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook&per_page=1&select=id`
-  - com termo de visualização: `https://api.openalex.org/works?filter=title_and_abstract.search%3A%22intrusion+detection%22+AND+%28visualization+OR+visualisation+OR+visualize+OR+visualise+OR+dashboard+OR+dashboards+OR+%22visual+analytics%22%29%2Cpublication_year%3A2020-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook&per_page=1&select=id`
-- Vulnerabilidades de software, 51 de 2358
-  - total: `https://api.openalex.org/works?filter=title_and_abstract.search%3A%28%22software+vulnerability%22+OR+%22software+vulnerabilities%22%29%2Cpublication_year%3A2020-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook&per_page=1&select=id`
-  - com termo de visualização: `https://api.openalex.org/works?filter=title_and_abstract.search%3A%28%22software+vulnerability%22+OR+%22software+vulnerabilities%22%29+AND+%28visualization+OR+visualisation+OR+visualize+OR+visualise+OR+dashboard+OR+dashboards+OR+%22visual+analytics%22%29%2Cpublication_year%3A2020-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook&per_page=1&select=id`
-- Malware, 798 de 24913
-  - total: `https://api.openalex.org/works?filter=title_and_abstract.search%3Amalware%2Cpublication_year%3A2020-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook&per_page=1&select=id`
-  - com termo de visualização: `https://api.openalex.org/works?filter=title_and_abstract.search%3Amalware+AND+%28visualization+OR+visualisation+OR+visualize+OR+visualise+OR+dashboard+OR+dashboards+OR+%22visual+analytics%22%29%2Cpublication_year%3A2020-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook&per_page=1&select=id`
-- Gestão de vulnerabilidades, 45 de 1104
-  - total: `https://api.openalex.org/works?filter=title_and_abstract.search%3A%22vulnerability+management%22%2Cpublication_year%3A2020-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook&per_page=1&select=id`
-  - com termo de visualização: `https://api.openalex.org/works?filter=title_and_abstract.search%3A%22vulnerability+management%22+AND+%28visualization+OR+visualisation+OR+visualize+OR+visualise+OR+dashboard+OR+dashboards+OR+%22visual+analytics%22%29%2Cpublication_year%3A2020-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook&per_page=1&select=id`
-- Threat intelligence, 320 de 6530
-  - total: `https://api.openalex.org/works?filter=title_and_abstract.search%3A%22threat+intelligence%22%2Cpublication_year%3A2020-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook&per_page=1&select=id`
-  - com termo de visualização: `https://api.openalex.org/works?filter=title_and_abstract.search%3A%22threat+intelligence%22+AND+%28visualization+OR+visualisation+OR+visualize+OR+visualise+OR+dashboard+OR+dashboards+OR+%22visual+analytics%22%29%2Cpublication_year%3A2020-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook&per_page=1&select=id`
-- "Open source" com dependências, 206 de 3030
-  - total: `https://api.openalex.org/works?filter=title_and_abstract.search%3A%28%22open+source%22+OR+%22open-source%22%29+AND+%28dependency+OR+dependencies%29%2Cpublication_year%3A2020-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook&per_page=1&select=id`
-  - com termo de visualização: `https://api.openalex.org/works?filter=title_and_abstract.search%3A%28%22open+source%22+OR+%22open-source%22%29+AND+%28dependency+OR+dependencies%29+AND+%28visualization+OR+visualisation+OR+visualize+OR+visualise+OR+dashboard+OR+dashboards+OR+%22visual+analytics%22%29%2Cpublication_year%3A2020-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook&per_page=1&select=id`
-- Learning analytics, 1775 de 12865
-  - total: `https://api.openalex.org/works?filter=title_and_abstract.search%3A%22learning+analytics%22%2Cpublication_year%3A2020-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook&per_page=1&select=id`
-  - com termo de visualização: `https://api.openalex.org/works?filter=title_and_abstract.search%3A%22learning+analytics%22+AND+%28visualization+OR+visualisation+OR+visualize+OR+visualise+OR+dashboard+OR+dashboards+OR+%22visual+analytics%22%29%2Cpublication_year%3A2020-2026%2Ctype%3Aarticle%7Cconference-paper%7Creview%7Cbook-chapter%7Cbook&per_page=1&select=id`
 
 ## Corpus
 
 - Artigos, comunicações em conferência, revisões, capítulos e livros, de 2010 a 2026, com "software supply chain" e um termo de segurança (security, secure, attack, vulnerability, malicious, compromise ou threat) no título ou no resumo. Ficam de fora as pré-publicações, as teses, os relatórios e os conjuntos de dados.
 - A 18 dez 2026, o mesmo filtro devolvia 971 trabalhos. Os 5 a mais são de 2026 e têm `created_date` de 18 dez (W7252674440, W7252676319, W7252694426, W7252696995 e W7252721321); ficaram de fora para o corpus ser o de 17 dez. As contagens por ano e por tipo dos 966 restantes coincidem com as de 17 dez.
-- Termos de visualização: visualization, visualisation, visualize, visualise, dashboard, dashboards e "visual analytics".
+- Os termos de visualização, procurados no título ou no resumo, são visualization, visualisation, visualize, visualise, dashboard, dashboards e "visual analytics".
 
 ## Classificação
 
-Os 19 trabalhos com termo de visualização classificaram-se pela leitura do título e do resumo, com três critérios:
+Os 19 trabalhos com termo de visualização classificaram-se pela leitura do título e do resumo, com três critérios.
 
-- **Contributo:** a visualização é o que o trabalho propõe (4).
-- **Componente:** a visualização é uma parte de uma ferramenta, de um método ou da apresentação dos resultados, mas o contributo é outro (9).
-- **Menção ou ruído:** a palavra aparece noutro sentido (tornar visível, um dashboard como sistema-alvo) ou o trabalho não é da área (6). A cor é a mesma, mas a dica e a tabela distinguem as 3 menções, trabalhos da área (os dois da NTT e o Agentic AIOps), dos 3 casos de ruído, trabalhos fora da área (Bouclier Cognitif 2027, Engineering the Intelligent Enterprise e a avaliação do TIF Dashboard).
+- **Contributo** (4), quando a visualização é o que o trabalho propõe.
+- **Componente** (9), quando a visualização é uma parte de uma ferramenta, de um método ou da apresentação dos resultados, mas o contributo é outro.
+- **Menção ou ruído** (6), quando a palavra aparece noutro sentido (tornar visível, um dashboard como sistema-alvo) ou o trabalho não é da área. A forma é a mesma, mas a dica e a tabela distinguem as 3 menções, trabalhos da área, dos 3 casos de ruído, trabalhos fora da área.
 
-Há duas exceções à leitura pelo resumo do OpenAlex:
+Há duas exceções à leitura pelo resumo do OpenAlex.
 
 - "Software Supply Chain Vulnerability Analysis and Visualization" (W7196952943, doi:10.1007/978-3-032-27754-1_31) não tem resumo no OpenAlex nem no Crossref. Classificou-se como contributo pelo resumo da página da editora (Springer), consultada a 18 dez 2026, que descreve um método para visualizar padrões de ataque a partir de dados históricos e para melhorar a visualização das ferramentas do npm audit.
 - "Delta Security Certification for Software Supply Chains" (W4386918922, doi:10.1109/MSEC.2023.3311464) classificou-se como componente pelo texto integral. A visualização só aparece no resumo de abertura (p. 24); as perguntas de investigação (p. 25) e a experiência com 69 estudantes de mestrado e seis profissionais (p. 31) tratam da automatização da certificação incremental.
@@ -99,18 +111,21 @@ A dica e a tabela para leitores de ecrã indicam a base da classificação de ca
 
 ## Forma e cores
 
-- Um ponto por trabalho, em colunas de cinco por ano. Os trabalhos sem termo de visualização sobem a partir da linha de base, e os que têm um termo descem abaixo dela, com a mesma unidade, para os 19 se verem sem mudar a escala.
-- Os três papéis estão ordenados (do mais central ao menos central) e usam uma rampa de um só tom, `#0e3d7e`, `#2370cd` e `#6aabf1`, validada como rampa ordinal. O cinzento do corpus, `#cfcfcf`, afasta-se do azul mais claro.
-- O painel é um gráfico à parte, com um só eixo; a informática é a linha de referência tracejada, e o corpus é a barra escura.
-- O rato mostra o título do ponto mais próximo, até 10 px de distância, e um clique fixa a dica. A tecla Tab percorre os 19 trabalhos com termo de visualização e as barras do painel; as setas percorrem todos os trabalhos; a tecla Esc esconde a dica. As mesmas contagens estão em três tabelas para leitores de ecrã.
+- **Forma.** Uma parede de pontos (gráfico de unidades), uma coluna por ano. Os 19 ficam na base da coluna do seu ano, ordenados por papel, para se compararem de ano para ano sem mudar a escala. Não há eixo vertical, porque cada ponto é um trabalho e os totais estão escritos por cima das colunas.
+- **Ênfase.** O corpus é cinzento (`#9c9c9c`) e esbate-se nos passos 2 e 3. Os 4 contributos têm a cor quente, e os outros 15 a cor fria. O brilho por baixo dos pontos de cor é só ênfase e não codifica nenhum valor.
+- **Paleta.** Tema escuro, laranja `#e76624` e azul `#338ced` sobre `#191919`; tema claro, laranja `#e0591a`, azul `#257de0` e cinzento `#8a8a8a` sobre `#ffffff`. As duas cores validaram-se para a banda de luminosidade, o croma, a separação sob protanopia e deuteranopia e o contraste com o fundo. No tema escuro passam todas as verificações (separação mínima de 27,5 sob protanopia, 33,3 com visão normal, contraste de pelo menos 3:1). No tema claro também passam todas (separação mínima de 27,3 sob protanopia, 34,0 com visão normal), e o contraste com o fundo é de 3,74:1 no laranja, 4,13:1 no azul e 3,44:1 no cinzento, acima do mínimo de 3:1 para elementos gráficos (WCAG 2.2, critério 1.4.11). Nos passos 2 e 3, os pontos cinzentos esbatem-se de propósito, para ficarem em segundo plano.
 
 ## Limites
 
 - Mencionar visualização não é o mesmo que estudá-la.
-- 103 dos 966 trabalhos não têm resumo no OpenAlex e só entram pelo título.
+- Há 103 trabalhos sem resumo no OpenAlex, que só entram pelo título.
 - Há obras registadas mais de uma vez, e 9 pares de trabalhos têm o mesmo título (por exemplo, a comunicação e o artigo) e não se fundiram.
-- A informática, no painel, é o campo do tópico principal, que o OpenAlex atribui por classificação automática; o corpus e as outras literaturas vêm de pesquisas no título e no resumo.
-- 2026 está incompleto, e a indexação tem atraso.
+- O ano de 2026 está incompleto, e a indexação tem atraso.
 - A classificação dos papéis assenta no título e no resumo; só um trabalho se leu no texto integral, e um outro classificou-se pelo resumo da página da editora.
+- A figura precisa de ligação à Internet para carregar o D3. Num ecrã estreito, encolhe com a largura e o texto do gráfico fica pequeno.
+
+## Licença
+
+Os dados vêm do OpenAlex e estão sob a licença CC0 (domínio público).
 
 Autor: Nelson Duarte.

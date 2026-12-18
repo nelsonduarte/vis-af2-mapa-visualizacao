@@ -1,380 +1,558 @@
-// Mapa da visualização na literatura sobre a segurança da cadeia de abastecimento de software,
-// AF2 do módulo VIS (FADVW, UAb), feito com D3 v7.9.2. Os dados estão em obras.js e dados.js.
-// À esquerda, um ponto por trabalho, empilhado por ano. Os trabalhos sem termo de visualização sobem
-// a partir da linha de base, e os que têm um termo de visualização descem abaixo dela, com a mesma
-// unidade e a cor do papel da visualização. À direita, um gráfico à parte
-// com a parte dos trabalhos que mencionam visualização nesta e noutras literaturas.
-// Os títulos vêm do OpenAlex e entram sempre como texto (textContent), nunca como HTML.
+/* Figura da AF2 (VIS, FADVW): a visualização na literatura sobre a segurança da cadeia de
+   abastecimento de software. Um ponto por trabalho, em colunas por ano, com três passos
+   (966, 19 e 4). D3 7.9.2. Os dados estão em dados.js (OBRAS e CLASSIFICACAO). */
+(function () {
+  "use strict";
 
-const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const local = d3.formatLocale({ decimal: ",", thousands: "\u00a0", grouping: [3], currency: ["", "\u00a0€"] });
-const fmtInt = local.format(",d");
-const fmtPct = v => local.format(".1f")(v) + "\u00a0%";
+  if (typeof d3 === "undefined" || typeof OBRAS === "undefined") return;
 
-// ---- Dados ----------------------------------------------------------------------------------------
-const ORDEM = PAPEIS.map(p => p.id);
-const papelInfo = id => PAPEIS.find(p => p.id === id) || null;
-const classe = id => CLASSIFICACAO[id] || {};
-const razaoDe = id => classe(id).razao;
-const baseDe = id => BASES[classe(id).base || "resumo"];
-const detalheDe = id => classe(id).detalhe ? DETALHES[classe(id).detalhe] : null;
+  // ---------------------------------------------------------------- opções da página
+  const params = new URLSearchParams(window.location.search);
+  const raiz = document.documentElement;
+  const tema = params.get("tema");
+  if (tema === "claro" || tema === "escuro") raiz.dataset.tema = tema;
+  const pedido = params.get("estado");
+  const modoFinal = pedido === "final";
+  if (modoFinal) raiz.classList.add("modo-final");
+  const reduzMovimento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const animar = !modoFinal && !reduzMovimento;
 
-const obras = OBRAS.map(([id, ano, tipo, titulo]) => ({ id, ano, tipo, titulo, papel: classe(id).papel || null }));
-const comparacao = COMPARACAO.map(c => ({ ...c, pct: 100 * c.com / c.total }));
+  // ---------------------------------------------------------------- textos
+  // A frase de cada passo, em pedaços: o pedaço com "k" é o número-chave (negrito, sublinhado na cor da marca).
+  const FRASES = {
+    1: [["Cada ponto é um trabalho, na coluna do seu ano. De 2010 a 2019 houve 25 trabalhos; "], ["2025 e 2026 juntam 638", "cinza"], [", dois terços do corpus, e 2026 ainda não terminou."]],
+    2: [["Só "], ["19 trabalhos (2,0\u00a0%)", "frio"], [" mencionam visualização no título ou no resumo, todos de 2022 em diante. Ficam na base da coluna do seu ano, e a forma de cada ponto diz o papel que a visualização tem no trabalho."]],
+    3: [["Só em "], ["4 trabalhos", "destaque"], [" a visualização é o contributo, dois de 2022 e dois de 2026. Nos outros 15 é uma parte de uma ferramenta, de um método ou dos resultados (9), ou apenas uma menção ou ruído (6)."]]
+  };
+  const LEGENDAS = {
+    1: FRASES[1].map(p => p[0]).join(""),
+    2: FRASES[2].map(p => p[0]).join(""),
+    3: FRASES[3].map(p => p[0]).join("")
+  };
+  const PASSO_NOME = { 1: "Passo 1 de 3 · O corpus", 2: "Passo 2 de 3 · A menção", 3: "Passo 3 de 3 · O contributo" };
+  const PAPEL_NOME = { contributo: "Contributo", componente: "Componente", mencao: "Menção ou ruído" };
+  const PAPEL_DESC = {
+    contributo: "a visualização é o que o trabalho propõe",
+    componente: "parte de uma ferramenta, de um método ou dos resultados",
+    mencao: "a palavra noutro sentido ou de passagem, ou trabalho fora da área"
+  };
+  // Os quatro contributos, pela ordem em que ficam na base da coluna; os nomes curtos vêm dos títulos
+  // e as descrições resumem a razão da classificação.
+  const CHAMADAS = [
+    { id: "W4300487691", nome: "OGMA", desc: "Ferramenta de visualização para comparar analisadores de segurança de contentores" },
+    { id: "W4308562662", nome: "Risk Explorer", desc: "Ferramenta de visualização para explorar a taxonomia dos vetores de ataque" },
+    { id: "W7225650075", nome: "Unravel", desc: "Ferramenta com três visualizações das dependências das GitHub Actions" },
+    { id: "W7196952943", nome: "Software Supply Chain Vulnerability Analysis and Visualization", desc: "Método para visualizar padrões de ataque (classificado pelo resumo da editora, Springer)" }
+  ];
 
-const anos = d3.range(2010, 2027);
-const nCorpus = obras.length;
-const nVis = obras.filter(o => o.papel).length;
-const nPapel = id => obras.filter(o => o.papel === id).length;
-
-// Título e notas com os números dos dados
-d3.select("#titulo").text(`Dos ${fmtInt(nCorpus)} trabalhos sobre a segurança da cadeia de abastecimento de software, ${nVis} mencionam visualização e ${nPapel("contributo")} propõem-na como contributo`);
-d3.select("#nota-limites").text(`Limites: mencionar visualização não é o mesmo que estudá-la. ${PEDIDO.semResumo} dos ${fmtInt(nCorpus)} trabalhos não têm resumo no OpenAlex e só entram pelo título. Há registos repetidos, e ${PEDIDO.paresTitulosIguais} pares de trabalhos têm o mesmo título (por exemplo, a comunicação e o artigo); não se fundiram. A informática, no painel, é o campo do tópico principal, que o OpenAlex atribui por classificação automática. ${PEDIDO.anoIncompleto} está incompleto, e a indexação tem atraso.`);
-
-// Pontos por ano: primeiro os que têm termo de visualização, pela ordem dos papéis, depois os outros
-const porAno = new Map(anos.map(a => [a, []]));
-obras.forEach(o => porAno.get(o.ano).push(o));
-porAno.forEach(lista => lista.sort((a, b) => {
-  const pa = a.papel ? ORDEM.indexOf(a.papel) : 99, pb = b.papel ? ORDEM.indexOf(b.papel) : 99;
-  return pa - pb || d3.ascending(+a.id.slice(1), +b.id.slice(1));
-}));
-
-// ---- Gráfico principal --------------------------------------------------------------------------
-const W = 720, mL = 6, mR = 6;
-const porLinha = 5, passo = 7, raio = 2.6, raioCor = 3.2;
-const nCinza = a => porAno.get(a).filter(o => !o.papel).length;
-const nCor = a => porAno.get(a).filter(o => o.papel).length;
-const maxLinhas = d3.max(anos, a => Math.ceil(nCinza(a) / porLinha));
-const maxLinhasCor = Math.max(1, d3.max(anos, a => Math.ceil(nCor(a) / porLinha)));
-const yTopo = 34;                                   // topo da faixa do ano incompleto
-const yBase = yTopo + 30 + maxLinhas * passo;       // linha de base: para cima sem termo, para baixo com termo
-const yFundoCor = yBase + 2 + maxLinhasCor * passo; // fundo da faixa dos trabalhos com termo
-const yAnos = yFundoCor + 16;
-const H = yAnos + 22;
-const x = d3.scaleBand().domain(anos).range([mL, W - mR]).paddingInner(0.12);
-const larguraColuna = porLinha * passo;
-const x0 = a => x(a) + (x.bandwidth() - larguraColuna) / 2;
-
-porAno.forEach((lista, ano) => {
-  let ic = 0, ig = 0;
-  lista.forEach((o, i) => {
-    o.i = i;
-    const k = o.papel ? ic++ : ig++;
-    o.cx = x0(ano) + (k % porLinha) * passo + passo / 2;
-    o.cy = o.papel ? yBase + 2 + Math.floor(k / porLinha) * passo + passo / 2
-                   : yBase - Math.floor(k / porLinha) * passo - passo / 2 - 1;
-  });
-});
-
-const svg = d3.select("#grafico").append("svg")
-  .attr("viewBox", `0 0 ${W} ${H}`).attr("width", "100%")
-  .attr("role", "group")
-  .attr("aria-label", `Trabalhos por ano de publicação, de 2010 a 2026, um ponto por trabalho. ${nVis} dos ${fmtInt(nCorpus)} trabalhos têm um termo de visualização, todos de 2022 em diante. A mesma informação está nas tabelas a seguir à figura.`);
-
-// Faixa do ano incompleto
-const xInc = x(PEDIDO.anoIncompleto);
-svg.append("rect").attr("class", "incompleto").attr("aria-hidden", "true")
-  .attr("x", xInc - 3).attr("y", yTopo).attr("width", x.bandwidth() + 6).attr("height", yFundoCor + 2 - yTopo);
-svg.append("text").attr("class", "ano-nota").attr("aria-hidden", "true")
-  .attr("x", xInc + x.bandwidth() + 3).attr("y", yTopo - 8).attr("text-anchor", "end")
-  .text(`${PEDIDO.anoIncompleto} incompleto, pedido de ${PEDIDO.data}`);
-
-// Linha de base e anos
-svg.append("line").attr("class", "baseline").attr("aria-hidden", "true")
-  .attr("x1", mL).attr("x2", W - mR).attr("y1", yBase + 0.5).attr("y2", yBase + 0.5);
-const rotAno = svg.append("g").attr("aria-hidden", "true");
-anos.forEach(a => {
-  const cx = x(a) + x.bandwidth() / 2;
-  rotAno.append("text").attr("class", "ano").attr("x", cx).attr("y", yAnos).attr("text-anchor", "middle").text(a);
-  if (a === PEDIDO.anoIncompleto) {
-    rotAno.append("text").attr("class", "ano-nota").attr("x", Math.min(cx + 30, W - 1)).attr("y", yAnos + 15).attr("text-anchor", "end").text("(incompleto)");
-  }
-  // Total do ano (com e sem termo de visualização) no topo da coluna
-  const n = porAno.get(a).length;
-  const linhas = Math.ceil(nCinza(a) / porLinha);
-  rotAno.append("text").attr("class", "total").attr("x", cx).attr("y", yBase - linhas * passo - 6).attr("text-anchor", "middle").text(n);
-});
-
-// Legenda, no canto superior esquerdo, por cima das colunas baixas dos primeiros anos
-const legenda = svg.append("g").attr("class", "legend").attr("aria-hidden", "true").attr("transform", `translate(${mL + 2},${yTopo + 8})`);
-const itensLegenda = [
-  { tipo: "corpus", nome: "Sem termo de visualização", n: nCorpus - nVis, desc: "por cima da linha de base" },
-  { tipo: "titulo", texto: `Com termo de visualização (${nVis}), por baixo da linha de base, pelo papel da visualização` },
-  ...PAPEIS.map(p => ({ tipo: p.id, nome: p.nome, n: nPapel(p.id), desc: p.desc, sub: p.sub }))
-];
-let yl = 0;
-itensLegenda.forEach(it => {
-  const g = legenda.append("g").attr("transform", `translate(0,${yl})`);
-  if (it.tipo === "titulo") {
-    g.append("text").attr("class", "titulo-legenda").attr("x", 0).attr("dominant-baseline", "central").text(it.texto);
-    yl += 21;
-    return;
-  }
-  desenharMarca(g, it.tipo, 6, 0, 4.5);
-  const t = g.append("text").attr("x", 18).attr("dominant-baseline", "central");
-  t.append("tspan").attr("class", "nome").text(it.nome);
-  t.append("tspan").text(` (${it.n})${it.desc ? ", " + it.desc : ""}`);
-  if (it.sub) {
-    g.append("text").attr("x", 18).attr("y", 17).attr("dominant-baseline", "central").text(it.sub);
-    yl += 17;
-  }
-  yl += it.tipo === "corpus" ? 26 : 19;
-});
-
-function corPapel(id) {
-  const p = PAPEIS.find(q => q.id === id);
-  return p ? css(p.cor) : null;
-}
-function desenharMarca(g, tipo, cx, cy, r) {
-  if (tipo === "corpus") return g.append("circle").attr("cx", cx).attr("cy", cy).attr("r", r).attr("fill", css("--corpus"));
-  return g.append("circle").attr("cx", cx).attr("cy", cy).attr("r", r).attr("fill", corPapel(tipo));
-}
-
-// Pontos. Os que têm termo de visualização entram na ordem de tabulação; os outros alcançam-se com as setas.
-const nomePapel = o => o.papel ? papelInfo(o.papel).nome : null;
-const papelTexto = o => detalheDe(o.id) || nomePapel(o).toLowerCase();
-const rotuloAria = o => `${o.ano}, ${TIPOS[o.tipo] || o.tipo}${o.papel ? ", " + papelTexto(o) : ", sem termo de visualização"}. ${o.titulo}`;
-const ordemDom = [...obras].sort((a, b) => (a.papel ? 0 : 1) - (b.papel ? 0 : 1) || a.ano - b.ano || a.i - b.i);
-const gPontos = svg.append("g");
-const pontos = gPontos.selectAll("circle.ponto").data(ordemDom, o => o.id).join("circle")
-  .attr("class", "ponto")
-  .attr("cx", o => o.cx).attr("cy", o => o.cy)
-  .attr("fill", o => o.papel ? corPapel(o.papel) : css("--corpus"))
-  .attr("r", o => o.papel ? raioCor : raio)
-  .attr("tabindex", o => o.papel ? 0 : -1)
-  .attr("role", "img")
-  .attr("aria-label", rotuloAria);
-const elDe = new Map();
-pontos.each(function (o) { elDe.set(o.id, this); });
-
-// Marcador do ponto ativo (rato, teclado ou clique), maior do que o ponto
-const marcador = svg.append("circle").attr("class", "marcador").attr("r", 6).attr("aria-hidden", "true").style("display", "none");
-
-// ---- Dicas --------------------------------------------------------------------------------------
-const tooltip = d3.select("#tooltip");
-function preencherDica(linhas) {
-  const el = tooltip.node();
-  el.replaceChildren();
-  linhas.forEach((l, k) => {
-    const s = document.createElement(k === 0 ? "strong" : "span");
-    if (k > 0) s.className = "sec";
-    s.textContent = l;
-    el.appendChild(s);
-  });
-}
-function mostrar(px, py, linhas) {
-  preencherDica(linhas);
-  const el = tooltip.node();
-  tooltip.style("opacity", 1);
-  const w = el.offsetWidth, h = el.offsetHeight;
-  const left = px + 14 + w > window.innerWidth - 8 ? px - 14 - w : px + 14;
-  const top = py + 14 + h > window.innerHeight - 8 ? py - 14 - h : py + 14;
-  tooltip.style("left", Math.max(8, left) + "px").style("top", Math.max(8, top) + "px");
-}
-const esconderDica = () => tooltip.style("opacity", 0);
-const linhasObra = o => {
-  const l = [o.titulo, `${o.ano}, ${TIPOS[o.tipo] || o.tipo}${o.ano === PEDIDO.anoIncompleto ? " (ano incompleto)" : ""}`];
-  if (o.papel) {
-    l.push(`Papel da visualização, ${papelTexto(o)}`);
-    const r = razaoDe(o.id);
-    if (r) l.push(r);
-    l.push(`Classificado pelo ${baseDe(o.id)}`);
-  }
-  return l;
-};
-
-let ativo = null;   // ponto com a dica
-let fixado = null;  // ponto marcado com um clique
-function ativar(o, px, py) {
-  ativo = o;
-  marcador.style("display", null).attr("cx", o.cx).attr("cy", o.cy);
-  if (px === undefined) {
-    const r = elDe.get(o.id).getBoundingClientRect();
-    px = r.left + r.width / 2; py = r.top + r.height / 2;
-  }
-  mostrar(px, py, linhasObra(o));
-}
-function desativar() {
-  ativo = null;
-  marcador.style("display", "none");
-  esconderDica();
-}
-
-// O rato encontra o ponto mais próximo (alvo maior do que o ponto), até 10 px de distância
-const delaunay = d3.Delaunay.from(obras, o => o.cx, o => o.cy);
-const alvo = svg.append("rect").attr("class", "alvo").attr("aria-hidden", "true")
-  .attr("x", 0).attr("y", yTopo).attr("width", W).attr("height", yFundoCor + 6 - yTopo);
-function maisProximo(event) {
-  const [mx, my] = d3.pointer(event, svg.node());
-  const o = obras[delaunay.find(mx, my)];
-  return (o && Math.hypot(o.cx - mx, o.cy - my) <= 10) ? o : null;
-}
-alvo.on("pointermove", event => {
-  if (fixado) return;
-  const o = maisProximo(event);
-  if (o) ativar(o, event.clientX, event.clientY); else desativar();
-}).on("pointerleave", () => { if (!fixado) desativar(); })
-  .on("click", event => {
-    const o = maisProximo(event);
-    if (!o || o === fixado) { fixado = null; desativar(); return; }
-    fixado = o;
-    ativar(o, event.clientX, event.clientY);
-  });
-
-// Teclado: foco num ponto mostra a dica; as setas percorrem todos os pontos
-pontos.on("focus", function (event, o) { fixado = null; ativar(o); })
-  .on("blur", () => { if (!fixado) desativar(); })
-  .on("keydown", function (event, o) {
-    const lista = porAno.get(o.ano);
-    let destino = null;
-    const anoVizinho = passo => {
-      let k = anos.indexOf(o.ano) + passo;
-      while (k >= 0 && k < anos.length && porAno.get(anos[k]).length === 0) k += passo;
-      return (k >= 0 && k < anos.length) ? porAno.get(anos[k]) : null;
+  // ---------------------------------------------------------------- dados
+  const ORDEM_PAPEL = { contributo: 0, componente: 1, mencao: 2 };
+  const ordemChamada = new Map(CHAMADAS.map((c, i) => [c.id, i]));
+  const obras = OBRAS.map(([id, ano, tipo, titulo], i) => {
+    const c = CLASSIFICACAO[id];
+    return {
+      id, ano, tipo, titulo, ordemOriginal: i,
+      papel: c ? c.papel : null,
+      detalhe: c && c.detalhe ? c.detalhe : null,
+      base: c ? (c.base || "resumo") : null,
+      razao: c ? c.razao : null
     };
-    switch (event.key) {
-      case "ArrowUp": destino = lista[o.i + 1]; break;
-      case "ArrowDown": destino = lista[o.i - 1]; break;
-      case "ArrowRight": { const l = anoVizinho(1); if (l) destino = l[Math.min(o.i, l.length - 1)]; break; }
-      case "ArrowLeft": { const l = anoVizinho(-1); if (l) destino = l[Math.min(o.i, l.length - 1)]; break; }
-      case "Home": destino = lista[0]; break;
-      case "End": destino = lista[lista.length - 1]; break;
+  });
+  const chave = d => {
+    if (!d.papel) return 100;
+    let k = ORDEM_PAPEL[d.papel] * 10;
+    if (d.papel === "contributo") k += ordemChamada.get(d.id) || 0;
+    if (d.detalhe === "ruido") k += 1;
+    return k;
+  };
+
+  const ANOS = d3.range(2010, 2027);
+  const porAno = d3.group(obras, d => d.ano);
+  const listas = new Map(ANOS.map(a => [a, (porAno.get(a) || []).slice()
+    .sort((p, q) => chave(p) - chave(q) || p.ordemOriginal - q.ordemOriginal)]));
+
+  // ---------------------------------------------------------------- geometria (unidades do viewBox)
+  const K = 7;          // pontos por linha em cada coluna
+  const P = 9.4;        // passo entre pontos
+  const R = 3.7;        // raio dos pontos do corpus
+  const W = 1240, ML = 8, MR = 8;
+  const CW = K * P;
+  const GAP = (W - ML - MR - ANOS.length * CW) / (ANOS.length - 1);
+  const TOPO = 72;
+  const maxN = d3.max(ANOS, a => listas.get(a).length);
+  const Y0 = TOPO + Math.ceil(maxN / K) * P;
+  const PROF = [70, 114, 158, 202];     // profundidade das chamadas abaixo da base
+  const H = Y0 + PROF[3] + 26;
+  const xCol = a => ML + (a - 2010) * (CW + GAP);
+  const xMeio = a => xCol(a) + CW / 2;
+
+  const ordemTodas = [];
+  ANOS.forEach(a => listas.get(a).forEach((d, i) => {
+    d.i = i;
+    d.linha = Math.floor(i / K);
+    d.x = xCol(a) + (i % K + 0.5) * P;
+    d.y = Y0 - (d.linha + 0.5) * P;
+    ordemTodas.push(d);
+  }));
+  const vis = ordemTodas.filter(d => d.papel);
+  const porId = new Map(obras.map(d => [d.id, d]));
+  const delaunayTodas = d3.Delaunay.from(ordemTodas, d => d.x, d => d.y);
+  const delaunayVis = d3.Delaunay.from(vis, d => d.x, d => d.y);
+
+  // ---------------------------------------------------------------- formas
+  const diamante = h => `M0,${-h}L${h},0L0,${h}L${-h},0Z`;
+  function desenharForma(sel, papel) {
+    if (papel === "contributo") sel.append("path").attr("class", "sb-contributo").attr("d", diamante(5.7));
+    else if (papel === "componente") sel.append("circle").attr("class", "sb-componente").attr("r", 4.6);
+    else sel.append("circle").attr("class", "sb-mencao").attr("r", 3.7);
+  }
+
+  // ---------------------------------------------------------------- estrutura
+  const contentor = d3.select("#grafico");
+  const svg = contentor.insert("svg", ":first-child")
+    .attr("viewBox", [0, 0, W, H])
+    .attr("role", "img")
+    .attr("aria-labelledby", "svg-titulo svg-desc");
+  svg.append("title").attr("id", "svg-titulo")
+    .text("Os 966 trabalhos por ano, de 2010 a 2026, um ponto por trabalho");
+  svg.append("desc").attr("id", "svg-desc")
+    .text("Até 2019 há no máximo 4 trabalhos por ano; em 2025 há 230 e em 2026, ano incompleto, 408. " +
+      "Os 19 trabalhos que mencionam visualização são todos de 2022 em diante (2, 3, 2, 2 e 10 por ano). " +
+      "Em 4 a visualização é o contributo, OGMA e Risk Explorer em 2022, Unravel e Software Supply Chain Vulnerability Analysis and Visualization em 2026. " +
+      "Os mesmos dados estão nas tabelas no fim da página.");
+
+  // Brilho dos 19: um gradiente radial na cor de cada papel (só ênfase; não codifica nada novo).
+  const defs = svg.append("defs");
+  [["brilho-destaque", "--destaque", 0.75], ["brilho-frio", "--frio", 0.45]].forEach(([id, v, op]) => {
+    const g = defs.append("radialGradient").attr("id", id);
+    g.append("stop").attr("offset", "0%").style("stop-color", `var(${v})`).style("stop-opacity", op);
+    g.append("stop").attr("offset", "100%").style("stop-color", `var(${v})`).style("stop-opacity", 0);
+  });
+
+  const gFundo = svg.append("g").attr("class", "fundo");
+  const gEixo = svg.append("g").attr("class", "eixo");
+  const gHalos = svg.append("g").attr("class", "halos");
+  const gCorpus = svg.append("g").attr("class", "corpus");
+  const gDest = svg.append("g").attr("class", "destaques");
+  const gContagens = svg.append("g").attr("class", "contagens").style("opacity", 0);
+  const gChamadas = svg.append("g").attr("class", "chamadas");
+  const gLegenda = svg.append("g").attr("class", "legenda").attr("transform", `translate(${ML},${Y0 - 196})`);
+  const cursor = svg.append("circle").attr("class", "cursor").attr("r", 8.5).style("opacity", 0);
+
+  // A frase de cada passo, no espaço vazio por cima dos primeiros anos (escala com a figura).
+  const fo = svg.append("foreignObject")
+    .attr("x", ML).attr("y", 84).attr("width", 700).attr("height", 240);
+  const lede = fo.append("xhtml:div").attr("class", "lede").attr("aria-hidden", "true");
+  const ledePasso = lede.append("xhtml:p").attr("class", "lede-passo");
+  const ledeTexto = lede.append("xhtml:p").attr("class", "lede-texto");
+
+  // Base e anos
+  gEixo.append("line").attr("class", "base")
+    .attr("x1", ML - 6).attr("x2", W - MR + 6).attr("y1", Y0 + 3.5).attr("y2", Y0 + 3.5);
+  gEixo.selectAll("text.ano").data(ANOS).join("text")
+    .attr("class", "ano").attr("x", xMeio).attr("y", Y0 + 21).attr("text-anchor", "middle")
+    .text(a => a);
+
+  // Totais por cima das colunas
+  const topoCol = a => Y0 - Math.ceil(listas.get(a).length / K) * P;
+  gEixo.selectAll("text.total").data(ANOS).join("text")
+    .attr("class", a => a >= 2025 ? "total forte" : "total")
+    .attr("x", a => { const n = listas.get(a).length; return n > 0 && n < K ? xCol(a) + n * P / 2 : xMeio(a); }).attr("y", a => topoCol(a) - 8).attr("text-anchor", "middle")
+    .text(a => listas.get(a).length);
+  gEixo.append("text").attr("class", "nota-ano")
+    .attr("x", xMeio(2026)).attr("y", topoCol(2026) - 27).attr("text-anchor", "middle")
+    .text("ano incompleto");
+
+  // Anotação do passo 1: a década de 2010
+  const gDecada = gFundo.append("g").attr("class", "anot-decada");
+  {
+    const x0 = xCol(2010), x1 = xCol(2019) + CW, y = Y0 - 42;
+    gDecada.append("path").attr("class", "anot-linha").attr("d", `M${x0},${y + 6}V${y}H${x1}V${y + 6}`);
+    const t = gDecada.append("text").attr("class", "anot-texto").attr("x", x0).attr("y", y - 10);
+    t.append("tspan").attr("class", "anot-forte").text("25 trabalhos em dez anos");
+    t.append("tspan").text(", de 2010 a 2019");
+  }
+
+  // Pontos do corpus
+  const pontos = gCorpus.selectAll("circle").data(ordemTodas).join("circle")
+    .attr("class", "pt")
+    .attr("cx", d => d.x).attr("cy", d => d.y)
+    .attr("r", animar ? 0 : R);
+
+  // Brilho por baixo dos 19
+  const halos = gHalos.selectAll("circle").data(vis).join("circle")
+    .attr("cx", d => d.x).attr("cy", d => d.y)
+    .attr("r", d => d.papel === "contributo" ? 30 : 12)
+    .attr("fill", d => d.papel === "contributo" ? "url(#brilho-destaque)" : "url(#brilho-frio)")
+    .style("opacity", 0);
+
+  // Os 19, por cima do seu ponto
+  const marcas = gDest.selectAll("g").data(vis).join("g")
+    .attr("class", d => "marca marca-" + d.papel)
+    .attr("transform", d => `translate(${d.x},${d.y}) scale(0.4)`)
+    .style("opacity", 0);
+  marcas.each(function (d) { desenharForma(d3.select(this), d.papel); });
+
+  // Contagem dos 19 por ano, por baixo dos anos (passo 2)
+  {
+    const y = Y0 + 44;
+    const x0 = xCol(2010), x1 = xCol(2021) + CW - 6;
+    const t = gContagens.append("text").attr("class", "anot-texto-2")
+      .attr("x", (x0 + x1) / 2).attr("y", y).attr("text-anchor", "middle")
+      .text("Nenhum trabalho menciona visualização antes de 2022");
+    const larg = t.node().getComputedTextLength();
+    const meio = (x0 + x1) / 2;
+    gContagens.append("path").attr("class", "anot-linha")
+      .attr("d", `M${x0},${y - 10}V${y - 4}H${meio - larg / 2 - 10}M${meio + larg / 2 + 10},${y - 4}H${x1}V${y - 10}`);
+    const anosVis = d3.range(2022, 2027);
+    const g = gContagens.selectAll("g.cont").data(anosVis).join("g").attr("class", "cont")
+      .attr("transform", a => `translate(${xMeio(a)},${y})`);
+    g.append("circle").attr("class", "sb-componente").attr("r", 3.6).attr("cx", -9).attr("cy", -4.5);
+    g.append("text").attr("class", "contagem").attr("x", -2).text(a => listas.get(a).filter(d => d.papel).length);
+  }
+
+  // Chamadas dos 4 contributos (passo 3)
+  const chamadas = gChamadas.selectAll("g").data(CHAMADAS.map((c, j) => ({ ...c, obra: porId.get(c.id), prof: Y0 + PROF[j] })))
+    .join("g").attr("class", "chamada").style("opacity", 0);
+  // A linha desce a direito do ponto até ao nome, à esquerda do rótulo do ano. O primeiro ponto
+  // da coluna desce menos, para as duas linhas do mesmo ano não se cruzarem.
+  const xGuia = c => c.obra.x;
+  chamadas.append("path").attr("class", "chamada-linha")
+    .attr("d", c => `M${c.obra.x},${c.obra.y + 9}V${c.prof - 5}H${c.obra.x - 12}`);
+  chamadas.each(function (c) {
+    const g = d3.select(this);
+    const xt = xGuia(c) - 17;
+    const t1 = g.append("text").attr("class", "chamada-nome").attr("x", xt).attr("y", c.prof).attr("text-anchor", "end");
+    t1.append("tspan").text(c.nome);
+    t1.append("tspan").attr("class", "chamada-desc").attr("font-weight", 400).text(", " + c.obra.ano);
+    g.append("text").attr("class", "chamada-desc").attr("x", xt).attr("y", c.prof + 17).attr("text-anchor", "end").text(c.desc);
+  });
+  chamadas.select("path").each(function () {
+    const L = this.getTotalLength();
+    d3.select(this).attr("stroke-dasharray", `${L} ${L}`).attr("stroke-dashoffset", L);
+  });
+
+  // Legenda
+  const leg1 = gLegenda.append("g").attr("class", "leg1");
+  leg1.append("circle").attr("class", "pt").attr("r", R + 0.5).attr("cx", 6).attr("cy", 22);
+  leg1.append("text").attr("class", "leg-nome").attr("x", 20).attr("y", 27).text("Um trabalho");
+  leg1.append("text").attr("class", "leg-desc").attr("x", 108).attr("y", 27)
+    .text("cada ponto, na coluna do ano de publicação");
+
+  const leg2 = gLegenda.append("g").attr("class", "leg2").style("opacity", 0);
+  leg2.append("text").attr("class", "leg-titulo").attr("x", 0).attr("y", 0)
+    .text("O papel da visualização nos 19 que a mencionam");
+  const contaPapel = d3.rollup(vis, v => v.length, d => d.papel);
+  const linhasLeg = [
+    { papel: "contributo", n: contaPapel.get("contributo") },
+    { papel: "componente", n: contaPapel.get("componente") },
+    { papel: "mencao", n: contaPapel.get("mencao") },
+    { papel: null, n: obras.length - vis.length }
+  ];
+  const linhaLeg = leg2.selectAll("g").data(linhasLeg).join("g")
+    .attr("transform", (d, i) => `translate(0,${22 + i * 24})`);
+  linhaLeg.each(function (d) {
+    const g = d3.select(this);
+    const s = g.append("g").attr("transform", "translate(6,0)");
+    if (d.papel) desenharForma(s, d.papel);
+    else s.append("circle").attr("class", "pt").attr("r", R + 0.5).style("opacity", 0.55);
+    g.append("text").attr("class", "leg-nome").attr("x", 20).attr("y", 5)
+      .text(d.papel ? PAPEL_NOME[d.papel] : "Sem termo de visualização");
+    g.append("text").attr("class", "leg-n").attr("x", 236).attr("y", 5).attr("text-anchor", "end").text(d.n);
+    g.append("text").attr("class", "leg-desc").attr("x", 252).attr("y", 5)
+      .text(d.papel ? PAPEL_DESC[d.papel] : "no título nem no resumo do OpenAlex");
+  });
+
+  // ---------------------------------------------------------------- dica
+  const dica = document.getElementById("dica");
+  const anuncio = document.getElementById("anuncio");
+  const NS = "http://www.w3.org/2000/svg";
+  let atual = null, fixada = false;
+
+  function papelTexto(d) {
+    if (d.papel === "mencao") return DETALHES[d.detalhe].charAt(0).toUpperCase() + DETALHES[d.detalhe].slice(1);
+    return PAPEL_NOME[d.papel] + ", " + PAPEL_DESC[d.papel];
+  }
+  function baseTexto(d) { return "Classificação pelo " + BASES[d.base] + "."; }
+  function el(tag, cls, txt) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = txt;
+    return e;
+  }
+
+  function mostrar(d) {
+    atual = d;
+    dica.replaceChildren();
+    dica.appendChild(el("span", "d-titulo", d.titulo));
+    dica.appendChild(el("span", "d-meta", d.ano + ", " + (TIPOS[d.tipo] || d.tipo) + " · " + d.id));
+    if (d.papel) {
+      const p = el("span", "d-papel");
+      const s = document.createElementNS(NS, "svg");
+      s.setAttribute("viewBox", "-8 -8 16 16");
+      s.setAttribute("aria-hidden", "true");
+      desenharForma(d3.select(s), d.papel);
+      p.appendChild(s);
+      p.appendChild(document.createTextNode(d.papel === "mencao" ? (d.detalhe === "ruido" ? "Ruído" : "Menção") : PAPEL_NOME[d.papel]));
+      dica.appendChild(p);
+      dica.appendChild(el("span", "d-razao", d.razao + "."));
+      dica.appendChild(el("span", "d-base", baseTexto(d)));
+    } else {
+      dica.appendChild(el("span", "d-base", "Não menciona visualização no título nem no resumo do OpenAlex."));
+    }
+    dica.hidden = false;
+    posicionar(d);
+    cursor.attr("cx", d.x).attr("cy", d.y).attr("r", d.papel === "contributo" && estado === 3 ? 10 : 7.5).style("opacity", 1);
+  }
+  function posicionar(d) {
+    const rc = contentor.node().getBoundingClientRect();
+    const rs = svg.node().getBoundingClientRect();
+    const s = rs.width / W;
+    const px = rs.left - rc.left + d.x * s;
+    const py = rs.top - rc.top + d.y * s;
+    const lw = dica.offsetWidth, lh = dica.offsetHeight;
+    let left = px + 16;
+    if (left + lw > rc.width) left = px - 16 - lw;
+    if (left < 0) left = Math.max(0, Math.min(rc.width - lw, px - lw / 2));
+    let top = py - lh - 14;
+    if (top < 0) top = py + 16;
+    dica.style.left = left + "px";
+    dica.style.top = top + "px";
+  }
+  function esconder() {
+    atual = null;
+    fixada = false;
+    dica.hidden = true;
+    cursor.style("opacity", 0);
+  }
+  function anunciar(d) {
+    const partes = [d.titulo + ".", d.ano + ", " + (TIPOS[d.tipo] || d.tipo) + "."];
+    if (d.papel) partes.push(papelTexto(d) + ".", d.razao + ".", baseTexto(d));
+    else partes.push("Não menciona visualização no título nem no resumo do OpenAlex.");
+    anuncio.textContent = partes.join(" ");
+  }
+
+  function maisProximo(mx, my) {
+    if (estado >= 2) {
+      const j = delaunayVis.find(mx, my);
+      const v = vis[j];
+      if (Math.hypot(v.x - mx, v.y - my) <= 12) return v;
+    }
+    const i = delaunayTodas.find(mx, my);
+    const d = ordemTodas[i];
+    return Math.hypot(d.x - mx, d.y - my) <= 12 ? d : null;
+  }
+
+  svg.on("pointermove", ev => {
+    if (fixada) return;
+    const [mx, my] = d3.pointer(ev, svg.node());
+    const d = maisProximo(mx, my);
+    if (d) { if (d !== atual) mostrar(d); } else esconder();
+  });
+  svg.on("pointerleave", () => { if (!fixada) esconder(); });
+  svg.on("click", ev => {
+    const [mx, my] = d3.pointer(ev, svg.node());
+    const d = maisProximo(mx, my);
+    if (d) { mostrar(d); fixada = true; } else esconder();
+  });
+
+  // Teclado no gráfico: no passo 1 percorrem-se os 966; nos passos 2 e 3, os 19.
+  contentor.on("keydown", ev => {
+    const lista = estado === 1 ? ordemTodas : vis;
+    let i = atual ? lista.indexOf(atual) : -1;
+    const anoDe = k => lista[k].ano;
+    switch (ev.key) {
+      case "ArrowRight": i = i < 0 ? 0 : Math.min(lista.length - 1, i + 1); break;
+      case "ArrowLeft": i = i < 0 ? 0 : Math.max(0, i - 1); break;
+      case "ArrowDown": {   // ano seguinte
+        if (i < 0) { i = 0; break; }
+        const a = anoDe(i);
+        const k = lista.findIndex(d => d.ano > a);
+        if (k >= 0) i = k;
+        break;
+      }
+      case "ArrowUp": {     // ano anterior
+        if (i < 0) { i = 0; break; }
+        const a = anoDe(i);
+        const ant = lista.filter(d => d.ano < a);
+        if (ant.length) { const aa = ant[ant.length - 1].ano; i = lista.findIndex(d => d.ano === aa); }
+        break;
+      }
+      case "Home": i = 0; break;
+      case "End": i = lista.length - 1; break;
+      case "Escape": esconder(); return;
       default: return;
     }
-    event.preventDefault();
-    if (destino) elDe.get(destino.id).focus();
+    ev.preventDefault();
+    if (i < 0) return;
+    mostrar(lista[i]);
+    fixada = true;
+    anunciar(lista[i]);
+  });
+  contentor.on("blur", esconder);
+  window.addEventListener("resize", () => { if (atual) posicionar(atual); });
+
+  // ---------------------------------------------------------------- passos
+  let estado = 0;
+  const legendaPasso = document.getElementById("legenda-passo");
+  const botoes = Array.from(document.querySelectorAll(".passo"));
+
+  function opacidade(nome) {
+    return parseFloat(getComputedStyle(raiz).getPropertyValue(nome)) || 0.3;
+  }
+
+  function irPara(e, comAnimacao) {
+    const anterior = estado;
+    estado = e;
+    const m = comAnimacao ? 1 : 0;
+    botoes.forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.estado === e)));
+    legendaPasso.textContent = PASSO_NOME[e] + ". " + LEGENDAS[e];
+    ledePasso.text(PASSO_NOME[e]);
+    ledeTexto.text(null);
+    FRASES[e].forEach(([t, k]) => {
+      const s = ledeTexto.append("xhtml:span").text(t);
+      if (k) s.attr("class", "chave-texto chave-" + k);
+    });
+    if (comAnimacao) {
+      lede.interrupt().style("opacity", 0).transition().duration(350).style("opacity", 1);
+    } else {
+      lede.interrupt().style("opacity", 1);
+    }
+
+    // Brilho: os 19 no passo 2, só os 4 contributos no passo 3
+    halos.interrupt("brilho").transition("brilho")
+      .delay(d => (e >= 2 && anterior < 2 && comAnimacao) ? 250 + (d.ano - 2022) * 110 + d.i * 35 : 0)
+      .duration(450 * m)
+      .style("opacity", d => e === 1 ? 0 : (e === 3 && d.papel !== "contributo") ? 0 : 1);
+    if (atual && estado >= 2 && !atual.papel) esconder();
+
+    const opCinza = e === 1 ? 1 : opacidade(e === 2 ? "--op-cinza-2" : "--op-cinza-3");
+    const opFrio = e === 3 ? opacidade("--op-frio-3") : 1;
+
+    // Corpus: esmorece da esquerda para a direita
+    pontos.interrupt("op").transition("op")
+      .duration(500 * m).delay(d => m * (d.ano - 2010) * 14)
+      .style("opacity", d => (d.papel && e >= 2) ? 0 : opCinza);
+
+    // Os 19
+    const sobe = e >= 2 && anterior < 2 && comAnimacao;
+    marcas.interrupt("forma");
+    if (e === 1) {
+      marcas.transition("forma").duration(300 * m)
+        .style("opacity", 0)
+        .attr("transform", d => `translate(${d.x},${d.y}) scale(0.4)`);
+    } else {
+      const escala = d => 1;
+      const op = d => (e === 3 && d.papel !== "contributo") ? opFrio : 1;
+      if (sobe) {
+        marcas.transition("forma")
+          .delay(d => 250 + (d.ano - 2022) * 110 + d.i * 35).duration(260)
+          .style("opacity", 1)
+          .attr("transform", d => `translate(${d.x},${d.y}) scale(1.9)`)
+          .transition().duration(320).ease(d3.easeBackOut)
+          .style("opacity", op)
+          .attr("transform", d => `translate(${d.x},${d.y}) scale(${escala(d)})`);
+      } else {
+        marcas.transition("forma").duration(500 * m)
+          .style("opacity", op)
+          .attr("transform", d => `translate(${d.x},${d.y}) scale(${escala(d)})`);
+      }
+    }
+
+    // Contagens e legenda
+    gContagens.interrupt().transition().duration(400 * m).delay(e >= 2 ? 300 * m : 0).style("opacity", e >= 2 ? 1 : 0);
+    leg1.interrupt().transition().duration(300 * m).style("opacity", e === 1 ? 1 : 0);
+    leg2.interrupt().transition().duration(400 * m).delay(e >= 2 ? 200 * m : 0).style("opacity", e >= 2 ? 1 : 0);
+    gDecada.interrupt().transition().duration(400 * m).style("opacity", e === 1 ? 1 : 0.55);
+
+    // Chamadas
+    chamadas.interrupt();
+    chamadas.select("path").interrupt();
+    if (e === 3) {
+      chamadas.transition().delay((c, j) => m * (350 + j * 160)).duration(250 * m).style("opacity", 1);
+      chamadas.select("path").transition().delay((c, j) => m * (350 + j * 160)).duration(600 * m).ease(d3.easeCubicOut)
+        .attr("stroke-dashoffset", 0);
+    } else {
+      chamadas.transition().duration(250 * m).style("opacity", 0);
+      chamadas.select("path").transition().delay(250 * m).duration(0)
+        .attr("stroke-dashoffset", function () { return this.getTotalLength(); });
+    }
+  }
+
+  botoes.forEach((b, k) => {
+    b.addEventListener("click", () => irPara(+b.dataset.estado, animar));
+    b.addEventListener("keydown", ev => {
+      if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+      ev.preventDefault();
+      const j = (k + (ev.key === "ArrowRight" ? 1 : -1) + botoes.length) % botoes.length;
+      botoes[j].focus();
+      irPara(+botoes[j].dataset.estado, animar);
+    });
+  });
+  document.addEventListener("keydown", ev => {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    if (ev.key === "1" || ev.key === "2" || ev.key === "3") irPara(+ev.key, animar);
   });
 
-d3.select(document).on("keydown.dica", event => {
-  if (event.key !== "Escape") return;
-  fixado = null;
-  desativar();
-  barraAtiva(null);
-});
-d3.select(window).on("scroll resize", () => {
-  if (ativo && (fixado || document.activeElement === elDe.get(ativo.id))) ativar(ativo);
-});
-
-// ---- Painel de comparação (gráfico à parte, com um só eixo) ---------------------------------------
-const PW = 400, labelW = 178, barX = labelW + 8, valorW = 50;
-const barW = PW - barX - valorW;
-const linhasPainel = comparacao.filter(c => !c.referencia).sort((a, b) => b.pct - a.pct);
-const ref = comparacao.find(c => c.referencia);
-const xp = d3.scaleLinear().domain([0, Math.max(14, Math.ceil(d3.max(linhasPainel, c => c.pct)))]).range([barX, barX + barW]);
-
-const psvg = d3.select("#painel").append("svg").attr("width", "100%").attr("role", "group")
-  .attr("aria-label", `Parte dos trabalhos com termo de visualização, de 2020 a 2026, em ${linhasPainel.length} literaturas, com a informática como referência. A mesma informação está nas tabelas a seguir à figura.`);
-
-// Rótulos com quebra de linha, medidos antes de fixar a altura de cada linha
-const topoPainel = 28, alturaMin = 30, espessura = 14, entreLinhas = 15;
-const gRot = psvg.append("g").attr("aria-hidden", "true");
-let yp = topoPainel;
-linhasPainel.forEach(c => {
-  const t = gRot.append("text").attr("class", "rotulo" + (c.destaque ? " destaque" : "")).attr("x", labelW).attr("text-anchor", "end");
-  const palavras = c.nome.split(" ");
-  const linhas = [];
-  let atual = "";
-  const medir = s => { t.text(s); return t.node().getComputedTextLength(); };
-  palavras.forEach(p => {
-    const prova = atual ? atual + " " + p : p;
-    if (atual && medir(prova) > labelW - 4) { linhas.push(atual); atual = p; } else atual = prova;
-  });
-  if (atual) linhas.push(atual);
-  t.text(null);
-  const h = Math.max(alturaMin, linhas.length * entreLinhas + 10);
-  c.y0 = yp; c.h = h; c.yc = yp + h / 2;
-  linhas.forEach((l, k) => t.append("tspan").attr("x", labelW).attr("y", c.yc + (k - (linhas.length - 1) / 2) * entreLinhas)
-    .attr("dominant-baseline", "central").text(l));
-  yp += h;
-});
-const fundoPainel = yp;
-
-// Grelha e eixo (um só eixo, em percentagem)
-const ticks = xp.ticks(3);
-const gEixo = psvg.append("g").attr("aria-hidden", "true");
-ticks.forEach(v => {
-  gEixo.append("line").attr("class", v === 0 ? "baseline" : "grid").attr("x1", xp(v) + 0.5).attr("x2", xp(v) + 0.5)
-    .attr("y1", topoPainel - 4).attr("y2", fundoPainel + 2);
-  gEixo.append("text").attr("class", "tick").attr("x", xp(v)).attr("y", fundoPainel + 16).attr("text-anchor", "middle").text(local.format("d")(v) + "\u00a0%");
-});
-
-// Barras: extremidade de dados arredondada, base reta
-const formaBarra = (x1, y, w, h, r) => {
-  r = Math.min(r, w, h / 2);
-  return `M${x1},${y}H${x1 + w - r}A${r},${r} 0 0 1 ${x1 + w},${y + r}V${y + h - r}A${r},${r} 0 0 1 ${x1 + w - r},${y + h}H${x1}Z`;
-};
-const linhasDica = c => [
-  `${fmtPct(c.pct)}, ${fmtInt(c.com)} de ${fmtInt(c.total)} trabalhos`,
-  c.nome,
-  `Pesquisa no título e no resumo, ${c.expressao}`
-];
-let barraFixada = null;
-function barraAtiva(el) {
-  psvg.selectAll("g.barra").classed("ativa", function () { return this === el; });
-  barraFixada = el;
-  if (!el) esconderDica();
-}
-const barras = psvg.selectAll("g.barra").data(linhasPainel).join("g").attr("class", "barra")
-  .attr("tabindex", 0).attr("role", "img")
-  .attr("aria-label", c => `${c.nome}, ${fmtPct(c.pct)}, ${fmtInt(c.com)} de ${fmtInt(c.total)} trabalhos`);
-barras.append("rect").attr("x", 0).attr("width", PW).attr("y", c => c.y0).attr("height", c => c.h).attr("fill", "transparent");
-barras.append("path").attr("class", "forma")
-  .attr("d", c => formaBarra(xp(0) + 1, c.yc - espessura / 2, Math.max(1, xp(c.pct) - xp(0) - 1), espessura, 4))
-  .attr("fill", c => c.destaque ? css("--barra-destaque") : css("--barra"));
-barras.append("text").attr("class", "valor").attr("x", c => xp(c.pct) + 6).attr("y", c => c.yc)
-  .attr("dominant-baseline", "central").attr("font-weight", c => c.destaque ? 600 : null).text(c => fmtPct(c.pct));
-barras.on("pointermove", (event, c) => { if (!barraFixada) mostrar(event.clientX, event.clientY, linhasDica(c)); })
-  .on("pointerleave", () => { if (!barraFixada) esconderDica(); })
-  .on("focus", function (event, c) {
-    const r = this.getBoundingClientRect();
-    mostrar(r.left + labelW, r.top + r.height / 2, linhasDica(c));
-  })
-  .on("blur", () => { if (!barraFixada) esconderDica(); })
-  .on("click", function (event, c) {
-    if (barraFixada === this) { barraAtiva(null); return; }
-    barraAtiva(this);
-    mostrar(event.clientX, event.clientY, linhasDica(c));
+  // ---------------------------------------------------------------- tema e tabelas
+  const botaoTema = document.getElementById("botao-tema");
+  const rotuloTema = () => { botaoTema.textContent = raiz.dataset.tema === "claro" ? "Tema escuro" : "Tema claro"; };
+  rotuloTema();
+  botaoTema.addEventListener("click", () => {
+    raiz.dataset.tema = raiz.dataset.tema === "claro" ? "escuro" : "claro";
+    rotuloTema();
+    irPara(estado, false);
   });
 
-// Linha de referência da informática, por cima das barras, com o nome e o valor
-const xr = xp(ref.pct);
-psvg.append("line").attr("class", "referencia").attr("aria-hidden", "true")
-  .attr("x1", xr).attr("x2", xr).attr("y1", topoPainel - 6).attr("y2", fundoPainel);
-psvg.append("text").attr("class", "referencia-texto").attr("aria-hidden", "true")
-  .attr("x", xr + 5).attr("y", topoPainel - 10)
-  .text(`Informática, ${fmtPct(ref.pct)}`);
-psvg.attr("viewBox", `0 0 ${PW} ${Math.ceil(fundoPainel + 24)}`);
-
-// Um clique fora das barras e dos pontos esconde a dica fixada
-d3.select(document).on("click.dica", event => {
-  if (!event.target.closest("g.barra") && barraFixada) barraAtiva(null);
-});
-
-// ---- Tabelas para leitores de ecrã ----------------------------------------------------------------
-const tab = d3.select("#tabela");
-function tabela(legenda, cabecalho, linhas) {
-  const t = tab.append("table");
-  t.append("caption").text(legenda);
-  const tr = t.append("thead").append("tr");
-  cabecalho.forEach(h => tr.append("th").attr("scope", "col").text(h));
-  const corpo = t.append("tbody");
-  linhas.forEach(l => {
-    const r = corpo.append("tr");
-    l.forEach((v, k) => (k === 0 ? r.append("th").attr("scope", "row") : r.append("td")).text(v));
+  const botaoTabela = document.getElementById("botao-tabela");
+  const tabelas = document.getElementById("tabelas");
+  botaoTabela.addEventListener("click", () => {
+    const abre = tabelas.classList.contains("sr-only");
+    tabelas.classList.toggle("sr-only", !abre);
+    botaoTabela.setAttribute("aria-expanded", String(abre));
+    botaoTabela.textContent = abre ? "Esconder os dados em tabela" : "Mostrar os dados em tabela";
   });
-}
-const papeisUsados = PAPEIS;
-tabela(`Trabalhos por ano de publicação e papel da visualização (${PEDIDO.anoIncompleto} incompleto)`,
-  ["Ano", "Total", "Sem termo de visualização", ...papeisUsados.map(p => p.nome)],
-  anos.map(a => {
-    const l = porAno.get(a);
-    return [a + (a === PEDIDO.anoIncompleto ? " (incompleto)" : ""), l.length, l.filter(o => !o.papel).length,
-      ...papeisUsados.map(p => l.filter(o => o.papel === p.id).length)];
-  }));
-tabela("Trabalhos com termo de visualização no título ou no resumo",
-  ["Título", "Ano", "Tipo", "Papel da visualização", "Razão", "Base da classificação"],
-  obras.filter(o => o.papel).sort((a, b) => a.ano - b.ano || ORDEM.indexOf(a.papel) - ORDEM.indexOf(b.papel))
-    .map(o => [o.titulo, o.ano, TIPOS[o.tipo] || o.tipo, nomePapel(o) + (detalheDe(o.id) ? ", " + detalheDe(o.id) : ""), razaoDe(o.id) || "", baseDe(o.id)]));
-tabela("Parte dos trabalhos que mencionam visualização, de 2020 a 2026",
-  ["Literatura", "Com termo de visualização", "Total", "Parte", "Pesquisa no título e no resumo"],
-  [...linhasPainel, ref].map(c => [c.nome + (c.referencia ? " (referência)" : ""), fmtInt(c.com), fmtInt(c.total), fmtPct(c.pct), c.expressao]));
+
+  function tabela(titulo, legenda, colunas, linhas) {
+    tabelas.appendChild(el("h2", null, titulo));
+    const t = el("table");
+    t.appendChild(el("caption", null, legenda));
+    const th = t.appendChild(el("thead")).appendChild(el("tr"));
+    colunas.forEach(c => { const x = el("th", c.n ? "n" : null, c.nome); x.scope = "col"; th.appendChild(x); });
+    const tb = t.appendChild(el("tbody"));
+    linhas.forEach(l => {
+      const tr = tb.appendChild(el("tr"));
+      l.forEach((v, k) => {
+        const td = el(k === 0 ? "th" : "td", colunas[k].n ? "n" : null, v);
+        if (k === 0) td.scope = "row";
+        tr.appendChild(td);
+      });
+    });
+    tabelas.appendChild(t);
+  }
+  const conta = (a, p) => listas.get(a).filter(d => p ? d.papel === p : d.papel).length;
+  const linhasAno = ANOS.map(a => [String(a) + (a === 2026 ? " (incompleto)" : ""), listas.get(a).length, conta(a), conta(a, "contributo"), conta(a, "componente"), conta(a, "mencao")]);
+  linhasAno.push(["Total", obras.length, vis.length, contaPapel.get("contributo"), contaPapel.get("componente"), contaPapel.get("mencao")]);
+  tabela("Trabalhos por ano", "Os 966 trabalhos do corpus por ano, e os que mencionam visualização no título ou no resumo, por papel da visualização.",
+    [{ nome: "Ano" }, { nome: "Trabalhos", n: 1 }, { nome: "Mencionam visualização", n: 1 }, { nome: "Contributo", n: 1 }, { nome: "Componente", n: 1 }, { nome: "Menção ou ruído", n: 1 }],
+    linhasAno);
+  tabela("Os 19 trabalhos que mencionam visualização", "Por ano, com o papel da visualização, a razão e a base da classificação.",
+    [{ nome: "Título" }, { nome: "Ano" }, { nome: "Tipo" }, { nome: "Papel" }, { nome: "Razão" }, { nome: "Base da classificação" }, { nome: "OpenAlex" }],
+    vis.map(d => [d.titulo, String(d.ano), TIPOS[d.tipo] || d.tipo, papelTexto(d), d.razao, BASES[d.base], d.id]));
+
+  // ---------------------------------------------------------------- arranque
+  const inicial = modoFinal ? 3 : ({ "1": 1, "2": 2, "3": 3 }[pedido] || 1);
+  if (animar) {
+    // Os pontos sobem ano a ano; os números contam até ao valor.
+    pontos.transition("entrada").delay(d => (d.ano - 2010) * 40 + d.linha * 7).duration(220).attr("r", R);
+    d3.selectAll(".passo-num").each(function () {
+      const alvo = +this.dataset.valor, no = this;
+      d3.select(no).transition().duration(1100).ease(d3.easeCubicOut)
+        .tween("text", () => { const f = d3.interpolateRound(0, alvo); return t => { no.textContent = f(t); }; });
+    });
+    irPara(1, false);
+    if (inicial > 1) window.setTimeout(() => irPara(inicial, true), 1300);
+  } else {
+    irPara(inicial, false);
+  }
+})();

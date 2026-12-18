@@ -1,47 +1,68 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
+<html lang="pt-PT" data-tema="claro">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<title>A visualização na literatura sobre a segurança da cadeia de abastecimento de software</title>
-<!--
-  Figura para a AF2 do módulo VIS (FADVW, UAb): uma pergunta sobre a literatura respondida com dados do
-  OpenAlex e uma figura em D3 (percurso A, a visualização na área do estudante).
-  Pergunta: na literatura sobre a segurança da cadeia de abastecimento de software, quantos trabalhos
-  fazem da visualização um contributo, e quantos só a usam ou a mencionam?
-  Dados: OpenAlex, pedidos de 17 dez 2026 (ver README.md). Feita com D3 v7.9.2.
--->
-<script src="https://cdn.jsdelivr.net/npm/d3@7.9.2/dist/d3.min.js"></script>
-<link rel="stylesheet" href="css/estilo.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dos 966 trabalhos sobre a segurança da cadeia de abastecimento de software, só 19 mencionam visualização e 4 propõem-na como contributo</title>
+  <meta name="description" content="Figura em D3 com os 966 trabalhos do OpenAlex sobre a segurança da cadeia de abastecimento de software (2010 a 2026), um ponto por trabalho, e o papel da visualização nos 19 que a mencionam.">
+  <link rel="stylesheet" href="css/estilo.css">
 </head>
 <body>
-<div class="card">
-  <h1 id="titulo">Dos 966 trabalhos sobre a segurança da cadeia de abastecimento de software, 19 mencionam visualização e 4 propõem-na como contributo</h1>
-  <p class="sub" id="subtitulo">Cada ponto é um trabalho do OpenAlex, por ano de publicação (2010-2026). Os pontos azuis, por baixo da linha de base, têm um termo de visualização no título ou no resumo; quanto mais escuro o azul, mais central é a visualização no trabalho, segundo a leitura do título e do resumo, com as duas exceções indicadas nas notas.</p>
-  <div class="layout">
-    <div class="principal">
-      <div id="grafico"></div>
-    </div>
-    <div class="painel">
-      <h2>Parte dos trabalhos que mencionam visualização, <span class="nowrap">2020-2026</span></h2>
-      <p class="sub">A mesma pesquisa de termos de visualização noutras literaturas, com os mesmos tipos de trabalho. São contagens brutas, sem classificação.</p>
-      <div id="painel"></div>
-    </div>
-  </div>
-  <div id="tabela" class="sr-only"></div>
-  <div class="notes" id="notas">
-    <p class="note" id="nota-corpus">Corpus: artigos, comunicações, revisões, capítulos e livros com "software supply chain" e um termo de segurança (security, secure, attack, vulnerability, malicious, compromise ou threat) no título ou no resumo. Termos de visualização: visualization, visualisation, visualize, visualise, dashboard, dashboards ou "visual analytics".</p>
-    <p class="note" id="nota-limites">Limites: mencionar visualização não é o mesmo que estudá-la. 103 dos 966 trabalhos não têm resumo no OpenAlex e só entram pelo título. Há registos repetidos, e 9 pares de trabalhos têm o mesmo título (por exemplo, a comunicação e o artigo); não se fundiram. A informática, no painel, é o campo do tópico principal, que o OpenAlex atribui por classificação automática. 2026 está incompleto, e a indexação tem atraso.</p>
-    <p class="note" id="nota-classificacao">A classificação assenta no título e no resumo do OpenAlex, com duas exceções. "Software Supply Chain Vulnerability Analysis and Visualization" classificou-se pelo resumo da página da editora (Springer), consultada a 18 dez 2026, porque o resumo não está no OpenAlex nem no Crossref. "Delta Security Certification for Software Supply Chains" classificou-se pelo texto integral. Na categoria "menção ou ruído", a dica e a tabela distinguem as menções (trabalhos da área) do ruído (trabalhos fora da área).</p>
-    <p class="note">Teclado: a tecla Tab percorre os trabalhos com termo de visualização e as barras do painel; as setas percorrem todos os trabalhos (para cima e para baixo no mesmo ano, para a esquerda e para a direita entre anos); a tecla Esc esconde a dica.</p>
-    <p class="note">Fonte: OpenAlex (https://openalex.org), pedidos à API de 17 dez 2026; os títulos obtiveram-se a 18 dez 2026 com o mesmo filtro. Os pedidos, para repetir, estão no README.md.</p>
-  </div>
-</div>
-<div class="tooltip" id="tooltip" role="tooltip"></div>
+  <main class="cartao" id="cartao">
+    <header class="cabecalho">
+      <p class="antetitulo">OpenAlex · 2010 a 2026 · Segurança da cadeia de abastecimento de software</p>
+      <h1 id="titulo">Dos 966 trabalhos sobre a segurança da cadeia de abastecimento de software, só <span class="sub-19">19</span> mencionam visualização e <span class="sub-4">4</span> propõem-na como contributo</h1>
+      <p class="subtitulo">Cada ponto é um trabalho indexado no OpenAlex, na coluna do seu ano de publicação. <span class="so-interativo">Clique nos números para percorrer a figura (ou use as teclas 1, 2 e 3) e passe o rato pelos pontos para ver cada trabalho.</span></p>
+    </header>
 
-<script src="js/obras.js"></script>
-<script src="js/dados.js"></script>
-<script src="js/figura.js"></script>
+    <div class="passos" role="group" aria-label="Passos da figura">
+      <button type="button" class="passo" data-estado="1" aria-pressed="true" aria-controls="grafico">
+        <span class="passo-topo"><svg class="chave" viewBox="-8 -8 16 16" aria-hidden="true"><circle r="4.6" class="chave-corpus"></circle></svg>Passo 1</span>
+        <span class="passo-num" data-valor="966">966</span>
+        <span class="passo-rotulo">trabalhos no corpus</span>
+        <span class="passo-sub">artigos, comunicações, revisões, capítulos e livros</span>
+        <span class="medidor" aria-hidden="true"><span style="width: 100%"></span></span>
+      </button>
+      <button type="button" class="passo" data-estado="2" aria-pressed="false" aria-controls="grafico">
+        <span class="passo-topo"><svg class="chave" viewBox="-8 -8 16 16" aria-hidden="true"><circle r="4.6" class="chave-frio"></circle></svg>Passo 2</span>
+        <span class="passo-num" data-valor="19">19</span>
+        <span class="passo-rotulo">mencionam visualização</span>
+        <span class="passo-sub">no título ou no resumo, 2,0&nbsp;% do corpus</span>
+        <span class="medidor" aria-hidden="true"><span style="width: 1.97%"></span></span>
+      </button>
+      <button type="button" class="passo" data-estado="3" aria-pressed="false" aria-controls="grafico">
+        <span class="passo-topo"><svg class="chave" viewBox="-8 -8 16 16" aria-hidden="true"><path d="M0,-6L6,0L0,6L-6,0Z" class="chave-destaque"></path></svg>Passo 3</span>
+        <span class="passo-num" data-valor="4">4</span>
+        <span class="passo-rotulo">propõem-na como contributo</span>
+        <span class="passo-sub">a visualização é o que o trabalho propõe, 0,4&nbsp;%</span>
+        <span class="medidor" aria-hidden="true"><span style="width: 0.41%"></span></span>
+      </button>
+    </div>
+
+    <p class="sr-only" id="legenda-passo" aria-live="polite"></p>
+
+    <div class="grafico" id="grafico" tabindex="0" role="group"
+         aria-roledescription="gráfico de pontos"
+         aria-label="Os 966 trabalhos, um ponto por trabalho, em colunas por ano. Use as setas para percorrer os pontos e a tecla Esc para fechar a dica."
+         aria-describedby="anuncio">
+      <div class="dica" id="dica" hidden></div>
+    </div>
+    <p class="sr-only" id="anuncio" aria-live="polite"></p>
+
+    <footer class="notas">
+      <p><strong>Fonte:</strong> OpenAlex (dados CC0), pedidos de 17 dez 2026 e lista dos trabalhos de 18 dez 2026. O corpus junta os trabalhos com "software supply chain" e um termo de segurança no título ou no resumo. Contam como menção de visualização os termos visualization, visualisation, visualize, visualise, dashboard, dashboards e "visual analytics", no título ou no resumo.</p>
+      <p><strong>Limites:</strong> mencionar visualização não é estudá-la. Há 103 trabalhos sem resumo no OpenAlex, que só entram pelo título. O ano de 2026 está incompleto e a indexação tem atraso. O papel da visualização classificou-se pelo título e pelo resumo, exceto em dois trabalhos, um lido no texto integral e outro classificado pelo resumo da página da editora.</p>
+      <div class="acoes so-interativo">
+        <button type="button" class="botao-texto" id="botao-tabela" aria-expanded="false" aria-controls="tabelas">Mostrar os dados em tabela</button>
+        <button type="button" class="botao-texto" id="botao-tema">Tema escuro</button>
+      </div>
+      <section class="tabelas sr-only" id="tabelas" aria-label="Dados da figura em tabela"></section>
+    </footer>
+    <noscript><p class="aviso">A figura precisa de JavaScript e do D3 (jsDelivr). Os dados estão em js/dados.js.</p></noscript>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.2/dist/d3.min.js"></script>
+  <script src="js/dados.js"></script>
+  <script src="js/figura.js"></script>
 </body>
 </html>
