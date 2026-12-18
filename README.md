@@ -14,7 +14,7 @@ Na literatura sobre a segurança da cadeia de abastecimento de software, quantos
 
 ## O que a figura mostra
 
-Cada ponto é um trabalho do corpus, na coluna do seu ano de publicação, com 7 pontos por linha. A escala é uma só (um ponto, um trabalho), e o total de cada ano está por cima da coluna. Os três números do topo são também os passos da figura.
+Cada ponto é um trabalho do corpus, na coluna do seu ano de publicação. O número de pontos por linha e o tamanho dos pontos dependem da altura da janela (ver "Medida", mais abaixo). Os dez anos de 2010 a 2019 (25 trabalhos, nunca mais de 4 por ano) estão juntos na primeira coluna, assinalada como "dez anos juntos"; de 2020 a 2026 há uma coluna por ano. A escala é uma só (um ponto, um trabalho), e o total de cada coluna está por cima dela. Os três números do topo são também os passos da figura.
 
 1. **966 trabalhos.** O corpus inteiro, em cinzento. Vê-se a literatura a crescer, com 25 trabalhos de 2010 a 2019 e 638 em 2025 e 2026, dois terços do corpus. O ano de 2026 está assinalado como incompleto.
 2. **19 mencionam visualização** (2,0 %). O corpus esbate-se e os 19 acendem-se na base da coluna do seu ano, todos de 2022 em diante (2, 3, 2, 2 e 10 por ano). A forma diz o papel da visualização, com um losango laranja para o contributo, um círculo azul cheio para o componente e um anel azul para a menção ou ruído.
@@ -24,7 +24,8 @@ A imagem estática mostra o passo 3, com as anotações dos três passos.
 
 ## Interação e acessibilidade
 
-- **Passos.** Clicar nos números, usar as teclas 1, 2 e 3 ou as setas sobre os botões. As transições mantêm cada ponto no seu lugar.
+- **Passos.** Clicar nos números, usar as teclas 1, 2 e 3 ou as setas sobre os botões. As transições mantêm cada ponto no seu lugar. Ao descer a página, os números ficam fixos no topo, e num ecrã estreito reduzem-se a uma fila compacta.
+- **Medida.** O tamanho dos pontos e a altura das colunas calculam-se a partir da altura da janela, para que o título, os números, o gráfico e as chamadas dos 4 contributos caibam no ecrã sem descer a página; as notas finais ficam por baixo. A largura do desenho é fixa (1240 unidades) e os textos mantêm a proporção. O passo entre pontos vai de 7,6 a 11,5 unidades e cada coluna tem de 10 a 18 pontos por linha, com o mesmo tamanho de ponto em todas as colunas. Numa janela muito baixa fica o mínimo e desce-se a página, e numa janela alta o máximo impede que os pontos fiquem enormes. Ao mudar o tamanho da janela, o desenho refaz-se ao fim de 200 ms e mantém o passo em que está. Com o Edge sem interface, nas janelas de 1366 por 768, 1536 por 864 e 1920 por 1080, tudo coube sem descer a página nos passos 2 e 3, com 16, 13 e 12 pontos por linha e passos de 8,9, 10,4 e 11,5.
 - **Rato.** A dica mostra o título, o ano, o tipo e o identificador do OpenAlex do ponto mais próximo e, nos 19, o papel da visualização, a razão e a base da classificação. Um clique fixa a dica.
 - **Teclado.** A tecla Tab chega ao gráfico. As setas para a esquerda e para a direita percorrem os trabalhos (os 966 no passo 1 e os 19 nos passos 2 e 3), as setas para cima e para baixo mudam de ano, e as teclas Home e End vão ao primeiro e ao último. A tecla Esc fecha a dica. Cada trabalho é anunciado aos leitores de ecrã.
 - **Tabelas.** Duas tabelas, uma com os trabalhos por ano e outra com os 19 trabalhos, estão sempre disponíveis para os leitores de ecrã, e o botão "Mostrar os dados em tabela" mostra-as a todos.
@@ -32,7 +33,7 @@ A imagem estática mostra o passo 3, com as anotações dos três passos.
 - **Movimento.** Com `prefers-reduced-motion`, a figura muda de passo sem animações.
 - **Tema.** O tema claro é o de origem; o botão "Tema escuro" ou `?tema=escuro` mudam-no.
 - **Parâmetros.** `?estado=1`, `?estado=2` e `?estado=3` abrem a figura num passo; `?estado=final` abre o passo 3 sem animações nem instruções, para a imagem estática.
-- **Imagem estática.** Gerou-se com o Edge sem interface (`--headless=new`), numa janela de 1352 por 1466 píxeis e com escala 2 (`--force-device-scale-factor=2`), a partir de `index.html?estado=final`.
+- **Imagem estática.** Gerou-se com o Edge sem interface (`--headless=new`), numa janela de 1352 píxeis de largura e com escala 2 (`--force-device-scale-factor=2`), a partir de `index.html?estado=final`, no tema claro e com medida fixa (12 pontos por linha e passo de 11 unidades, que não depende da altura da janela), e cortou-se no fim do cartão.
 
 ## Ficheiros
 
@@ -111,8 +112,8 @@ A dica e a tabela para leitores de ecrã indicam a base da classificação de ca
 
 ## Forma e cores
 
-- **Forma.** Uma parede de pontos (gráfico de unidades), uma coluna por ano. Os 19 ficam na base da coluna do seu ano, ordenados por papel, para se compararem de ano para ano sem mudar a escala. Não há eixo vertical, porque cada ponto é um trabalho e os totais estão escritos por cima das colunas.
-- **Ênfase.** O corpus é cinzento (`#9c9c9c`) e esbate-se nos passos 2 e 3. Os 4 contributos têm a cor quente, e os outros 15 a cor fria. O brilho por baixo dos pontos de cor é só ênfase e não codifica nenhum valor.
+- **Forma.** Uma parede de pontos (gráfico de unidades), com uma coluna por ano de 2020 a 2026 e uma só coluna para 2010 a 2019. Juntar a primeira década deixa as colunas mais largas e a de 2026 mais baixa, para a figura caber no ecrã com os números do topo; a tabela por ano mantém o valor de cada ano. Os 19 ficam na base da coluna do seu ano, ordenados por papel, para se compararem de ano para ano sem mudar a escala. Não há eixo vertical, porque cada ponto é um trabalho e os totais estão escritos por cima das colunas.
+- **Ênfase.** O corpus é cinzento (`#8a8a8a` no tema claro, `#9c9c9c` no escuro) e esbate-se nos passos 2 e 3. Os 4 contributos têm a cor quente, e os outros 15 a cor fria. O brilho por baixo dos pontos de cor é só ênfase e não codifica nenhum valor.
 - **Paleta.** Tema escuro, laranja `#e76624` e azul `#338ced` sobre `#191919`; tema claro, laranja `#e0591a`, azul `#257de0` e cinzento `#8a8a8a` sobre `#ffffff`. As duas cores validaram-se para a banda de luminosidade, o croma, a separação sob protanopia e deuteranopia e o contraste com o fundo. No tema escuro passam todas as verificações (separação mínima de 27,5 sob protanopia, 33,3 com visão normal, contraste de pelo menos 3:1). No tema claro também passam todas (separação mínima de 27,3 sob protanopia, 34,0 com visão normal), e o contraste com o fundo é de 3,74:1 no laranja, 4,13:1 no azul e 3,44:1 no cinzento, acima do mínimo de 3:1 para elementos gráficos (WCAG 2.2, critério 1.4.11). Nos passos 2 e 3, os pontos cinzentos esbatem-se de propósito, para ficarem em segundo plano.
 
 ## Limites
@@ -122,6 +123,7 @@ A dica e a tabela para leitores de ecrã indicam a base da classificação de ca
 - Há obras registadas mais de uma vez, e 9 pares de trabalhos têm o mesmo título (por exemplo, a comunicação e o artigo) e não se fundiram.
 - O ano de 2026 está incompleto, e a indexação tem atraso.
 - A classificação dos papéis assenta no título e no resumo; só um trabalho se leu no texto integral, e um outro classificou-se pelo resumo da página da editora.
+- A primeira coluna junta dez anos (2010 a 2019), e a sua altura não se compara com a de um só ano.
 - A figura precisa de ligação à Internet para carregar o D3. Num ecrã estreito, encolhe com a largura e o texto do gráfico fica pequeno.
 
 ## Licença
