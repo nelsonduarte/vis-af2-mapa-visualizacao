@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>A visualização na literatura sobre a segurança da cadeia de abastecimento de software</title>
+<!--
+  Figura para a AF2 do módulo VIS (FADVW, UAb): uma pergunta sobre a literatura respondida com dados do
+  OpenAlex e uma figura em D3 (percurso A, a visualização na área do estudante).
+  Pergunta: na literatura sobre a segurança da cadeia de abastecimento de software, quantos trabalhos
+  fazem da visualização um contributo, e quantos só a usam ou a mencionam?
+  Dados: OpenAlex, pedidos de 17 dez 2026 (ver README.md). Feita com D3 v7.9.2.
+-->
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.2/dist/d3.min.js"></script>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<div class="card">
+  <h1 id="titulo">Dos 966 trabalhos sobre a segurança da cadeia de abastecimento de software, 19 mencionam visualização e 4 propõem-na como contributo</h1>
+  <p class="sub" id="subtitulo">Cada ponto é um trabalho do OpenAlex, por ano de publicação (2010-2026). Os pontos azuis, por baixo da linha de base, têm um termo de visualização no título ou no resumo; quanto mais escuro o azul, mais central é a visualização no trabalho, segundo a leitura do título e do resumo, com as duas exceções indicadas nas notas.</p>
+  <div class="layout">
+    <div class="principal">
+      <div id="grafico"></div>
+    </div>
+    <div class="painel">
+      <h2>Parte dos trabalhos que mencionam visualização, <span class="nowrap">2020-2026</span></h2>
+      <p class="sub">A mesma pesquisa de termos de visualização noutras literaturas, com os mesmos tipos de trabalho. São contagens brutas, sem classificação.</p>
+      <div id="painel"></div>
+    </div>
+  </div>
+  <div id="tabela" class="sr-only"></div>
+  <div class="notes" id="notas">
+    <p class="note" id="nota-corpus">Corpus: artigos, comunicações, revisões, capítulos e livros com "software supply chain" e um termo de segurança (security, secure, attack, vulnerability, malicious, compromise ou threat) no título ou no resumo. Termos de visualização: visualization, visualisation, visualize, visualise, dashboard, dashboards ou "visual analytics".</p>
+    <p class="note" id="nota-limites">Limites: mencionar visualização não é o mesmo que estudá-la. 103 dos 966 trabalhos não têm resumo no OpenAlex e só entram pelo título. Há registos repetidos, e 9 pares de trabalhos têm o mesmo título (por exemplo, a comunicação e o artigo); não se fundiram. A informática, no painel, é o campo do tópico principal, que o OpenAlex atribui por classificação automática. 2026 está incompleto, e a indexação tem atraso.</p>
+    <p class="note" id="nota-classificacao">A classificação assenta no título e no resumo do OpenAlex, com duas exceções. "Software Supply Chain Vulnerability Analysis and Visualization" classificou-se pelo resumo da página da editora (Springer), consultada a 18 dez 2026, porque o resumo não está no OpenAlex nem no Crossref. "Delta Security Certification for Software Supply Chains" classificou-se pelo texto integral. Na categoria "menção ou ruído", a dica e a tabela distinguem as menções (trabalhos da área) do ruído (trabalhos fora da área).</p>
+    <p class="note">Teclado: a tecla Tab percorre os trabalhos com termo de visualização e as barras do painel; as setas percorrem todos os trabalhos (para cima e para baixo no mesmo ano, para a esquerda e para a direita entre anos); a tecla Esc esconde a dica.</p>
+    <p class="note">Fonte: OpenAlex (https://openalex.org), pedidos à API de 17 dez 2026; os títulos obtiveram-se a 18 dez 2026 com o mesmo filtro. Os pedidos, para repetir, estão no README.md.</p>
+  </div>
+</div>
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+
+<script src="js/obras.js"></script>
+<script src="js/dados.js"></script>
+<script src="js/figura.js"></script>
+</body>
+</html>
