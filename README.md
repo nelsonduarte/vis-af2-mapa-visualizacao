@@ -47,7 +47,7 @@ A figura não faz pedidos à API do OpenAlex; os dados estão todos em `js/dados
 
 ## Pedidos à API do OpenAlex
 
-Os pedidos fizeram-se a 17 dez 2026, e a lista dos títulos a 18 dez 2026. Para os repetir, basta acrescentar `&api_key=<a sua chave>` a cada URL. A contagem está em `meta.count`, ou em `group_by` no primeiro pedido.
+Os pedidos fizeram-se a 17 dez 2026, e a lista dos títulos a 18 dez 2026. Funcionam sem chave, dentro do limite diário gratuito do OpenAlex, e quem tiver uma chave pessoal pode acrescentar `&api_key=<a sua chave>` a cada URL. A contagem está em `meta.count`, ou em `group_by` no primeiro pedido.
 
 ### Corpus por ano (966 trabalhos)
 
